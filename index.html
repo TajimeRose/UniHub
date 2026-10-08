@@ -1,1 +1,2063 @@
+<!DOCTYPE html>
+<html lang="th" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#1e3a8a">
+  <title>UniHub - Find your space. Before you get there.</title>
+  <link rel="icon" type="image/png" href="img/Logo.png">
 
+  <!-- Google Fonts: Plus Jakarta Sans & Prompt -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'Prompt', 'sans-serif'],
+          },
+          screens: {
+            xs: '400px'
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              200: '#bfdbfe',
+              300: '#93c5fd',
+              400: '#60a5fa',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#1e3a8a',
+              950: '#172554'
+            },
+            accent: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca'
+            }
+          },
+          animation: {
+            'pulse-fast': 'pulse 1.2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'bounce-soft': 'bounce 2s infinite',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- React & Babel Standalone -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    /* Custom scrollbar and backdrop filters */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(100, 116, 139, 0.1);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.3);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.5);
+    }
+    .custom-gradient-mesh {
+      background-image: radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.08) 0px, transparent 50%),
+                        radial-gradient(at 100% 0%, rgba(99, 102, 241, 0.08) 0px, transparent 50%);
+    }
+    .dark .custom-gradient-mesh {
+      background-image: radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.12) 0px, transparent 50%),
+                        radial-gradient(at 100% 0%, rgba(99, 102, 241, 0.12) 0px, transparent 50%);
+    }
+    .pb-safe {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .h-4\.5 {
+      height: 1.125rem;
+    }
+  </style>
+</head>
+<body class="h-full bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 antialiased font-sans selection:bg-brand-500 selection:text-white pb-safe">
+  <div id="root" class="h-full"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
+
+    // --- INITIAL MOCK DATA ---
+    const INITIAL_ROOMS = [
+      {
+        id: 'r1',
+        name: 'Smart Brainstorm 702',
+        building: 'ตึก 7 (วิศวกรรม/ไอที)',
+        buildingCode: 'b7',
+        floor: 'ชั้น 7',
+        floorNum: 7,
+        type: 'ห้องประชุมกลุ่ม',
+        capacity: 6,
+        currentOccupants: 0,
+        status: 'available', // available | busy_soon | occupied
+        nextAvailable: null,
+        soundLevel: 'discussion', // silent | discussion
+        amenities: ['power', 'whiteboard', 'tv', 'air'],
+        image: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=80',
+        mapCoords: { col: 'col-span-2', row: 'row-span-2', x: '15%', y: '15%', w: '35%', h: '35%' }
+      },
+      {
+        id: 'r2',
+        name: 'Silent Study Pod A-1',
+        building: 'หอสมุดกลาง',
+        buildingCode: 'library',
+        floor: 'ชั้น 2',
+        floorNum: 2,
+        type: 'Silent Zone',
+        capacity: 2,
+        currentOccupants: 0,
+        status: 'available',
+        nextAvailable: null,
+        soundLevel: 'silent',
+        amenities: ['power', 'air'],
+        image: 'https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=800&q=80',
+        mapCoords: { col: 'col-span-1', row: 'row-span-2', x: '10%', y: '15%', w: '25%', h: '35%' }
+      },
+      {
+        id: 'r3',
+        name: 'Innovation Sandbox 1104',
+        building: 'ตึก 11 (นวัตกรรม)',
+        buildingCode: 'b11',
+        floor: 'ชั้น 4',
+        floorNum: 4,
+        type: 'Co-working Space',
+        capacity: 10,
+        currentOccupants: 5,
+        status: 'busy_soon',
+        nextAvailable: '13:30',
+        soundLevel: 'discussion',
+        amenities: ['power', 'whiteboard', 'tv', 'air'],
+        image: 'https://images.unsplash.com/photo-1517502884422-41eaead166d4?auto=format&fit=crop&w=800&q=80',
+        mapCoords: { col: 'col-span-2', row: 'row-span-2', x: '15%', y: '15%', w: '40%', h: '38%' }
+      },
+      {
+        id: 'r4',
+        name: 'Deep Focus Room L-203',
+        building: 'หอสมุดกลาง',
+        buildingCode: 'library',
+        floor: 'ชั้น 2',
+        floorNum: 2,
+        type: 'Silent Zone',
+        capacity: 4,
+        currentOccupants: 4,
+        status: 'occupied',
+        nextAvailable: '15:00',
+        soundLevel: 'silent',
+        amenities: ['power', 'whiteboard', 'air'],
+        image: 'https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=800&q=80',
+        mapCoords: { col: 'col-span-2', row: 'row-span-2', x: '50%', y: '15%', w: '40%', h: '35%' }
+      },
+      {
+        id: 'r5',
+        name: 'Lecture Hall Studio 708',
+        building: 'ตึก 7 (วิศวกรรม/ไอที)',
+        buildingCode: 'b7',
+        floor: 'ชั้น 7',
+        floorNum: 7,
+        type: 'ห้องเรียนว่าง',
+        capacity: 12,
+        currentOccupants: 0,
+        status: 'available',
+        nextAvailable: null,
+        soundLevel: 'discussion',
+        amenities: ['power', 'whiteboard', 'tv', 'air'],
+        image: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=800&q=80',
+        mapCoords: { col: 'col-span-2', row: 'row-span-2', x: '55%', y: '15%', w: '40%', h: '35%' }
+      },
+      {
+        id: 'r6',
+        name: 'Creative Media Lab 1102',
+        building: 'ตึก 11 (นวัตกรรม)',
+        buildingCode: 'b11',
+        floor: 'ชั้น 4',
+        floorNum: 4,
+        type: 'Co-working Space',
+        capacity: 8,
+        currentOccupants: 8,
+        status: 'occupied',
+        nextAvailable: '16:00',
+        soundLevel: 'discussion',
+        amenities: ['power', 'tv', 'air'],
+        image: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=800&q=80',
+        mapCoords: { col: 'col-span-2', row: 'row-span-2', x: '60%', y: '15%', w: '35%', h: '38%' }
+      },
+      {
+        id: 'r7',
+        name: 'Mini Project Hub 705',
+        building: 'ตึก 7 (วิศวกรรม/ไอที)',
+        buildingCode: 'b7',
+        floor: 'ชั้น 7',
+        floorNum: 7,
+        type: 'ห้องประชุมกลุ่ม',
+        capacity: 4,
+        currentOccupants: 2,
+        status: 'busy_soon',
+        nextAvailable: '14:00',
+        soundLevel: 'discussion',
+        amenities: ['power', 'whiteboard', 'air'],
+        image: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=800&q=80',
+        mapCoords: { col: 'col-span-1', row: 'row-span-2', x: '15%', y: '55%', w: '35%', h: '35%' }
+      },
+      {
+        id: 'r8',
+        name: 'Oasis Silent Nook L-208',
+        building: 'หอสมุดกลาง',
+        buildingCode: 'library',
+        floor: 'ชั้น 2',
+        floorNum: 2,
+        type: 'Silent Zone',
+        capacity: 2,
+        currentOccupants: 0,
+        status: 'available',
+        nextAvailable: null,
+        soundLevel: 'silent',
+        amenities: ['power', 'air'],
+        image: 'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=800&q=80',
+        mapCoords: { col: 'col-span-1', row: 'row-span-1', x: '10%', y: '55%', w: '30%', h: '35%' }
+      }
+    ];
+
+    const INITIAL_BOOKINGS = [
+      {
+        id: 'UH-8492',
+        roomId: 'r3',
+        roomName: 'Innovation Sandbox 1104',
+        building: 'ตึก 11 (นวัตกรรม)',
+        floor: 'ชั้น 4',
+        timeSlot: '13:00 - 14:00',
+        guestCount: 3,
+        status: 'pending_checkin', // pending_checkin | checked_in | cancelled
+        bookedAt: '12:45 น.',
+        secondsLeft: 780, // ~13 mins left
+        qrCodeSeed: 'UH8492-CS-1104'
+      }
+    ];
+
+    // --- ICONS (SVG helpers) ---
+    const Icon = ({ name, className = 'w-5 h-5' }) => {
+      switch (name) {
+        case 'search':
+          return (
+            <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          );
+        case 'power':
+          return (
+            <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          );
+        case 'whiteboard':
+          return (
+            <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v10a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM8 20h8M12 16v4" />
+            </svg>
+          );
+        case 'tv':
+          return (
+            <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+          );
+        case 'air':
+          return (
+            <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v18m0-18l-4 4m4-4l4 4m-4 14l-4-4m4 4l4-4M3 12h18m-18 0l4-4m-4 4l4 4m14-8l4 4m-4-4l-4 4" />
+            </svg>
+          );
+        case 'users':
+          return (
+            <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+          );
+        case 'clock':
+          return (
+            <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          );
+        case 'check':
+          return (
+            <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          );
+        case 'x':
+          return (
+            <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          );
+        case 'sun':
+          return (
+            <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+          );
+        case 'moon':
+          return (
+            <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+            </svg>
+          );
+        case 'grid':
+          return (
+            <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+            </svg>
+          );
+        case 'map':
+          return (
+            <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+            </svg>
+          );
+        case 'bell':
+          return (
+            <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+            </svg>
+          );
+        case 'qrcode':
+          return (
+            <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+            </svg>
+          );
+        case 'share':
+          return (
+            <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+            </svg>
+          );
+        case 'ticket':
+          return (
+            <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
+            </svg>
+          );
+        case 'map-pin':
+          return (
+            <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          );
+        case 'chevron-right':
+          return (
+            <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          );
+        case 'filter':
+          return (
+            <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+            </svg>
+          );
+        case 'sparkles':
+          return (
+            <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.286L13 21l-2.286-6.857L5 12l5.714-2.286L13 3z" />
+            </svg>
+          );
+        default:
+          return null;
+      }
+    };
+
+    // --- QR CODE SVG COMPONENT ---
+    const SimulatedQRCode = ({ value, size = 180 }) => {
+      return (
+        <div className="relative p-3 bg-white rounded-2xl shadow-inner border border-slate-200 inline-block">
+          <svg width={size} height={size} viewBox="0 0 100 100" className="w-full h-auto">
+            {/* Corner Markers */}
+            <rect x="5" y="5" width="26" height="26" rx="4" fill="#0f172a" />
+            <rect x="9" y="9" width="18" height="18" rx="2" fill="#ffffff" />
+            <rect x="13" y="13" width="10" height="10" rx="1" fill="#10b981" />
+
+            <rect x="69" y="5" width="26" height="26" rx="4" fill="#0f172a" />
+            <rect x="73" y="9" width="18" height="18" rx="2" fill="#ffffff" />
+            <rect x="77" y="13" width="10" height="10" rx="1" fill="#10b981" />
+
+            <rect x="5" y="69" width="26" height="26" rx="4" fill="#0f172a" />
+            <rect x="9" y="73" width="18" height="18" rx="2" fill="#ffffff" />
+            <rect x="13" y="77" width="10" height="10" rx="1" fill="#10b981" />
+
+            {/* Pattern Dots */}
+            <rect x="36" y="8" width="6" height="6" fill="#0f172a" rx="1" />
+            <rect x="46" y="8" width="6" height="6" fill="#0f172a" rx="1" />
+            <rect x="56" y="8" width="6" height="6" fill="#0f172a" rx="1" />
+            
+            <rect x="36" y="18" width="6" height="6" fill="#0f172a" rx="1" />
+            <rect x="50" y="18" width="6" height="6" fill="#0f172a" rx="1" />
+            
+            <rect x="8" y="36" width="6" height="6" fill="#0f172a" rx="1" />
+            <rect x="18" y="36" width="6" height="6" fill="#0f172a" rx="1" />
+            <rect x="8" y="50" width="6" height="6" fill="#0f172a" rx="1" />
+            <rect x="22" y="50" width="6" height="6" fill="#0f172a" rx="1" />
+
+            {/* Center Area Pattern */}
+            <rect x="34" y="34" width="8" height="8" fill="#0f172a" rx="1" />
+            <rect x="46" y="34" width="8" height="8" fill="#2563eb" rx="1" />
+            <rect x="58" y="34" width="8" height="8" fill="#0f172a" rx="1" />
+            <rect x="34" y="46" width="8" height="8" fill="#3b82f6" rx="1" />
+            <rect x="46" y="46" width="8" height="8" fill="#0f172a" rx="1" />
+            <rect x="58" y="46" width="8" height="8" fill="#2563eb" rx="1" />
+            <rect x="34" y="58" width="8" height="8" fill="#0f172a" rx="1" />
+            <rect x="46" y="58" width="8" height="8" fill="#3b82f6" rx="1" />
+            <rect x="58" y="58" width="8" height="8" fill="#0f172a" rx="1" />
+
+            <rect x="70" y="36" width="8" height="8" fill="#0f172a" rx="1" />
+            <rect x="82" y="36" width="8" height="8" fill="#0f172a" rx="1" />
+            <rect x="72" y="50" width="6" height="6" fill="#0f172a" rx="1" />
+            <rect x="84" y="50" width="6" height="6" fill="#0f172a" rx="1" />
+            
+            <rect x="36" y="74" width="6" height="6" fill="#0f172a" rx="1" />
+            <rect x="48" y="74" width="6" height="6" fill="#0f172a" rx="1" />
+            <rect x="68" y="74" width="6" height="6" fill="#0f172a" rx="1" />
+            <rect x="80" y="74" width="6" height="6" fill="#0f172a" rx="1" />
+
+            <rect x="40" y="84" width="6" height="6" fill="#0f172a" rx="1" />
+            <rect x="54" y="84" width="6" height="6" fill="#0f172a" rx="1" />
+            <rect x="74" y="84" width="6" height="6" fill="#0f172a" rx="1" />
+            <rect x="86" y="84" width="6" height="6" fill="#0f172a" rx="1" />
+          </svg>
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <span className="w-6 h-6 rounded-full bg-white shadow-md flex items-center justify-center text-[10px] font-black text-brand-600 border border-brand-200">
+              U
+            </span>
+          </div>
+        </div>
+      );
+    };
+
+    // --- MAIN APP COMPONENT ---
+    function UniHubApp() {
+      // Dark Mode State
+      const [isDark, setIsDark] = useState(() => {
+        const saved = localStorage.getItem('unihub_theme');
+        return saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      });
+
+      useEffect(() => {
+        if (isDark) {
+          document.documentElement.classList.add('dark');
+          localStorage.setItem('unihub_theme', 'dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+          localStorage.setItem('unihub_theme', 'light');
+        }
+      }, [isDark]);
+
+      // Navigation State
+      const [currentNav, setCurrentNav] = useState('explore'); // 'explore' | 'bookings' | 'profile'
+
+      // Rooms State
+      const [rooms, setRooms] = useState(() => {
+        const saved = localStorage.getItem('unihub_rooms_v1');
+        return saved ? JSON.parse(saved) : INITIAL_ROOMS;
+      });
+
+      useEffect(() => {
+        localStorage.setItem('unihub_rooms_v1', JSON.stringify(rooms));
+      }, [rooms]);
+
+      // Bookings State
+      const [bookings, setBookings] = useState(() => {
+        const saved = localStorage.getItem('unihub_bookings_v1');
+        return saved ? JSON.parse(saved) : INITIAL_BOOKINGS;
+      });
+
+      useEffect(() => {
+        localStorage.setItem('unihub_bookings_v1', JSON.stringify(bookings));
+      }, [bookings]);
+
+      // Countdown effect for active bookings (Anti-Ghost 15 min check-in)
+      useEffect(() => {
+        const timer = setInterval(() => {
+          setBookings(prev => {
+            return prev.map(b => {
+              if (b.status === 'pending_checkin' && b.secondsLeft > 0) {
+                const nextSec = b.secondsLeft - 1;
+                if (nextSec === 0) {
+                  // Auto-cancel ghost booking
+                  addToast('ยกเลิกอัตโนมัติ!', `การจอง ${b.roomName} ถูกยกเลิกเนื่องจากไม่เช็คอินใน 15 นาที`, 'error');
+                  // Revert room
+                  setRooms(rList => rList.map(r => r.id === b.roomId ? { ...r, status: 'available', currentOccupants: 0 } : r));
+                  return { ...b, status: 'cancelled', secondsLeft: 0 };
+                }
+                return { ...b, secondsLeft: nextSec };
+              }
+              return b;
+            });
+          });
+        }, 1000);
+        return () => clearInterval(timer);
+      }, []);
+
+      // Active pending booking count for Navbar badge
+      const activePendingCount = useMemo(() => {
+        return bookings.filter(b => b.status === 'pending_checkin').length;
+      }, [bookings]);
+
+      // Smart Filter States
+      const [searchQuery, setSearchQuery] = useState('');
+      const [selectedType, setSelectedType] = useState('ทั้งหมด');
+      const [capacityFilter, setCapacityFilter] = useState('all'); // 'all', '1-2', '3-6', '7-12'
+      const [minCapacitySlider, setMinCapacitySlider] = useState(1);
+      const [selectedAmenities, setSelectedAmenities] = useState({
+        power: false,
+        whiteboard: false,
+        tv: false,
+        air: false
+      });
+      const [viewMode, setViewMode] = useState('card'); // 'card' | 'map'
+
+      // Floor Map selected building & floor
+      const [selectedMapBuilding, setSelectedMapBuilding] = useState('b7'); // 'b7', 'library', 'b11'
+      const [selectedMapRoom, setSelectedMapRoom] = useState(null);
+
+      // Interactive Modals State
+      const [bookingModalRoom, setBookingModalRoom] = useState(null);
+      const [activePassBookingId, setActivePassBookingId] = useState(null);
+      const activePassBooking = useMemo(() => {
+        return bookings.find(b => b.id === activePassBookingId) || null;
+      }, [bookings, activePassBookingId]);
+
+      // Toast Notifications
+      const [toasts, setToasts] = useState([]);
+      const addToast = (title, message, type = 'success', action = null) => {
+        const id = Date.now() + Math.random();
+        setToasts(prev => [...prev, { id, title, message, type, action }]);
+        setTimeout(() => {
+          setToasts(prev => prev.filter(t => t.id !== id));
+        }, 4500);
+      };
+
+      const removeToast = (id) => {
+        setToasts(prev => prev.filter(t => t.id !== id));
+      };
+
+      // Filtered rooms logic
+      const filteredRooms = useMemo(() => {
+        return rooms.filter(room => {
+          // Search query (name, building)
+          if (searchQuery.trim()) {
+            const query = searchQuery.toLowerCase().trim();
+            const matchName = room.name.toLowerCase().includes(query);
+            const matchBuilding = room.building.toLowerCase().includes(query);
+            if (!matchName && !matchBuilding) return false;
+          }
+
+          // Room Type
+          if (selectedType !== 'ทั้งหมด' && room.type !== selectedType) {
+            return false;
+          }
+
+          // Capacity Filter
+          if (room.capacity < minCapacitySlider) {
+            return false;
+          }
+          if (capacityFilter === '1-2' && (room.capacity < 1 || room.capacity > 2)) return false;
+          if (capacityFilter === '3-6' && (room.capacity < 3 || room.capacity > 6)) return false;
+          if (capacityFilter === '7-12' && (room.capacity < 7 || room.capacity > 12)) return false;
+
+          // Amenities Toggle
+          if (selectedAmenities.power && !room.amenities.includes('power')) return false;
+          if (selectedAmenities.whiteboard && !room.amenities.includes('whiteboard')) return false;
+          if (selectedAmenities.tv && !room.amenities.includes('tv')) return false;
+          if (selectedAmenities.air && !room.amenities.includes('air')) return false;
+
+          return true;
+        });
+      }, [rooms, searchQuery, selectedType, capacityFilter, minCapacitySlider, selectedAmenities]);
+
+      // Reset Filters
+      const resetFilters = () => {
+        setSearchQuery('');
+        setSelectedType('ทั้งหมด');
+        setCapacityFilter('all');
+        setMinCapacitySlider(1);
+        setSelectedAmenities({ power: false, whiteboard: false, tv: false, air: false });
+      };
+
+      // Handle Confirm Booking
+      const handleConfirmBooking = ({ room, timeSlot, guestCount, purpose }) => {
+        const bookingId = 'UH-' + Math.floor(1000 + Math.random() * 9000);
+        const newBooking = {
+          id: bookingId,
+          roomId: room.id,
+          roomName: room.name,
+          building: room.building,
+          floor: room.floor,
+          timeSlot: timeSlot,
+          guestCount: guestCount,
+          purpose: purpose || 'การทำงานและศึกษาค้นคว้า',
+          status: 'pending_checkin',
+          bookedAt: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.',
+          secondsLeft: 900, // 15 mins
+          qrCodeSeed: `${bookingId}-${room.id}-${Date.now()}`
+        };
+
+        // Update room status to occupied
+        setRooms(prev => prev.map(r => {
+          if (r.id === room.id) {
+            return {
+              ...r,
+              status: 'occupied',
+              currentOccupants: guestCount,
+              nextAvailable: 'คาดว่าจะว่างในรอบถัดไป'
+            };
+          }
+          return r;
+        }));
+
+        // Add booking to list
+        setBookings(prev => [newBooking, ...prev]);
+        setBookingModalRoom(null);
+
+        // Notify user with action to open Booking Pass
+        addToast(
+          'จองสำเร็จเรียบร้อย! 🎉',
+          `จอง ${room.name} สำเร็จ กรุณาเช็คอินภายใน 15 นาที`,
+          'success',
+          {
+            label: 'เปิดดู Booking Pass',
+            onClick: () => setActivePassBookingId(bookingId)
+          }
+        );
+
+        // Auto open pass for instant feedback
+        setActivePassBookingId(bookingId);
+      };
+
+      // Handle Check-in
+      const handleCheckIn = (bookingId) => {
+        setBookings(prev => prev.map(b => {
+          if (b.id === bookingId) {
+            return { ...b, status: 'checked_in' };
+          }
+          return b;
+        }));
+
+        addToast('เช็คอินสำเร็จ! 🟢', 'คุณได้ทำการสแกนเช็คอินเข้าห้องเรียบร้อยแล้ว มีความสุขกับการใช้งานครับ', 'success');
+      };
+
+      // Handle Cancel Booking
+      const handleCancelBooking = (booking) => {
+        setBookings(prev => prev.map(b => {
+          if (b.id === booking.id) {
+            return { ...b, status: 'cancelled' };
+          }
+          return b;
+        }));
+
+        // Revert room status to available
+        setRooms(prev => prev.map(r => {
+          if (r.id === booking.roomId) {
+            return {
+              ...r,
+              status: 'available',
+              currentOccupants: 0,
+              nextAvailable: null
+            };
+          }
+          return r;
+        }));
+
+        if (activePassBookingId === booking.id) {
+          setActivePassBookingId(null);
+        }
+
+        addToast('ยกเลิกการจองแล้ว', `คืนสิทธิ์ห้อง ${booking.roomName} กลับสู่สถานะว่างแล้ว`, 'info');
+      };
+
+      // Handle Share Link
+      const handleShareLink = (booking) => {
+        const shareUrl = `${window.location.origin}/#pass/${booking.id}`;
+        navigator.clipboard?.writeText?.(shareUrl).then(() => {
+          addToast('คัดลอกลิงก์แล้ว! 📋', 'ส่งลิงก์การจองนี้ให้เพื่อนร่วมกลุ่มเพื่อแชร์การเข้าใช้งาน', 'info');
+        }).catch(() => {
+          addToast('คัดลอกลิงก์สำเร็จ', `รหัสเข้าห้อง: ${booking.id}`, 'info');
+        });
+      };
+
+      // Handle Notify Me (when occupied)
+      const handleNotifyMe = (room) => {
+        addToast('ตั้งการแจ้งเตือนแล้ว 🔔', `ระบบจะส่งการแจ้งเตือนทันทีเมื่อห้อง ${room.name} ว่าง`, 'info');
+      };
+
+      return (
+        <div className="min-h-full flex flex-col custom-gradient-mesh">
+          {/* ================= 1. HEADER & NAVIGATION BAR ================= */}
+          <header className="sticky top-0 z-40 pt-[env(safe-area-inset-top,0px)] backdrop-blur-md bg-white/80 dark:bg-slate-900/85 border-b border-slate-200 dark:border-slate-800 transition-colors">
+            <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+              <div className="flex items-center justify-between h-14 sm:h-20 gap-2">
+                {/* Logo & Slogan */}
+                <div className="flex items-center space-x-2 sm:space-x-3 cursor-pointer min-w-0" onClick={() => setCurrentNav('explore')}>
+                  <img
+                    src="img/Logo.png"
+                    alt="UniHub Logo"
+                    className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl object-contain shadow-lg shadow-brand-500/25 ring-2 ring-brand-400/20 bg-white dark:bg-slate-800 p-0.5 shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <div className="flex items-center space-x-1.5">
+                      <span className="font-bold text-base sm:text-xl tracking-tight bg-gradient-to-r from-slate-900 via-brand-700 to-accent-600 dark:from-white dark:via-brand-400 dark:to-accent-400 bg-clip-text text-transparent truncate">
+                        UniHub
+                      </span>
+                      <span className="hidden xs:inline text-[9px] sm:text-[10px] uppercase font-bold tracking-widest px-1.5 py-0.5 rounded bg-brand-100 text-brand-800 dark:bg-brand-950/80 dark:text-brand-300 dark:border dark:border-brand-800 shrink-0">
+                        Beta
+                      </span>
+                    </div>
+                    <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
+                      Find your space. Before you get there.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Main Navigation Menu */}
+                <nav className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+                  <button
+                    onClick={() => setCurrentNav('explore')}
+                    title="ค้นหาห้อง"
+                    className={`flex items-center justify-center sm:justify-start space-x-1.5 w-9 h-9 sm:w-auto sm:px-4 py-2 rounded-xl text-[13px] sm:text-sm font-semibold transition-all ${
+                      currentNav === 'explore'
+                        ? 'bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 shadow-sm border border-brand-200/50 dark:border-brand-800/60'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                    }`}
+                  >
+                    <Icon name="search" className="w-4 h-4 shrink-0" />
+                    <span className="hidden sm:inline">ค้นหา</span>
+                  </button>
+
+                  <button
+                    onClick={() => setCurrentNav('bookings')}
+                    title="รายการจองของฉัน"
+                    className={`relative flex items-center justify-center sm:justify-start space-x-1.5 w-9 h-9 sm:w-auto sm:px-4 py-2 rounded-xl text-[13px] sm:text-sm font-semibold transition-all ${
+                      currentNav === 'bookings'
+                        ? 'bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 shadow-sm border border-brand-200/50 dark:border-brand-800/60'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                    }`}
+                  >
+                    <Icon name="ticket" className="w-4 h-4 shrink-0" />
+                    <span className="hidden sm:inline">การจอง</span>
+                    {activePendingCount > 0 && (
+                      <span className="absolute -top-1 -right-1 flex h-4.5 min-w-[18px] px-1 items-center justify-center rounded-full bg-rose-500 text-white text-[10px] font-bold animate-pulse">
+                        {activePendingCount}
+                      </span>
+                    )}
+                  </button>
+
+                  <button
+                    onClick={() => setCurrentNav('profile')}
+                    title="โปรไฟล์นักศึกษา"
+                    className={`flex items-center justify-center space-x-2 w-9 h-9 sm:w-auto sm:px-3 py-1.5 rounded-xl text-sm font-medium transition-all ${
+                      currentNav === 'profile'
+                        ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white ring-1 ring-slate-300 dark:ring-slate-700'
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-accent-500 to-indigo-600 flex items-center justify-center text-white text-xs font-bold shrink-0">
+                      C
+                    </div>
+                    <span className="hidden md:inline font-medium text-xs">C - CS Student</span>
+                  </button>
+
+                  {/* Dark / Light Toggle */}
+                  <button
+                    onClick={() => setIsDark(!isDark)}
+                    title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                    className="hidden xs:flex p-1.5 sm:p-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
+                  >
+                    {isDark ? <Icon name="sun" className="w-5 h-5 text-amber-400" /> : <Icon name="moon" className="w-5 h-5 text-slate-600" />}
+                  </button>
+                </nav>
+              </div>
+            </div>
+          </header>
+
+          {/* ================= MAIN CONTENT ================= */}
+          <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
+            {/* TAB 1: EXPLORE / ค้นหาห้อง */}
+            {currentNav === 'explore' && (
+              <div className="space-y-6">
+                {/* Hero / Quick Stats Banner */}
+                <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-brand-600 via-blue-600 to-indigo-700 text-white p-4 sm:p-8 shadow-xl">
+                  <div className="absolute right-0 top-0 bottom-0 w-1/3 opacity-15 pointer-events-none flex items-center justify-center">
+                    <Icon name="sparkles" className="w-72 h-72 text-white" />
+                  </div>
+                  <div className="relative z-10 max-w-2xl">
+                    <div className="inline-flex items-center space-x-2 px-2.5 py-1 rounded-full bg-white/20 backdrop-blur-md text-[11px] sm:text-xs font-medium mb-2 sm:mb-3">
+                      <span className="w-2 h-2 rounded-full bg-blue-300 animate-ping"></span>
+                      <span>Real-time Space Availability</span>
+                    </div>
+                    <h1 className="text-xl sm:text-4xl font-extrabold tracking-tight leading-snug">
+                      ค้นหาพื้นที่ว่าง & จองได้ทันทีก่อนเดินไปถึง
+                    </h1>
+                    <p className="mt-1.5 sm:mt-2 text-xs sm:text-base text-blue-100 font-light">
+                      ติดตามสถานะห้องสมุด ห้องประชุม และโคเวิร์กกิ้งสเปซแบบสดๆ พร้อม Anti-Ghost Check-in 15 นาที
+                    </p>
+                    <div className="mt-3 sm:mt-4 flex flex-wrap gap-2 sm:gap-4 text-[11px] sm:text-xs font-medium">
+                      <div className="bg-black/20 backdrop-blur px-2.5 py-1.5 rounded-lg flex items-center space-x-2">
+                        <span className="w-2 h-2 rounded-full bg-blue-300"></span>
+                        <span>ว่าง {rooms.filter(r => r.status === 'available').length} ห้อง</span>
+                      </div>
+                      <div className="bg-black/20 backdrop-blur px-2.5 py-1.5 rounded-lg flex items-center space-x-2">
+                        <span className="w-2 h-2 rounded-full bg-amber-400"></span>
+                        <span>ใกล้ว่าง {rooms.filter(r => r.status === 'busy_soon').length} ห้อง</span>
+                      </div>
+                      <div className="bg-black/20 backdrop-blur px-2.5 py-1.5 rounded-lg flex items-center space-x-2">
+                        <span className="w-2 h-2 rounded-full bg-rose-400"></span>
+                        <span>ไม่ว่าง {rooms.filter(r => r.status === 'occupied').length} ห้อง</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* ================= 2. SMART FILTERS BAR ================= */}
+                <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
+                  {/* Row 1: Search & View Mode Switcher */}
+                  <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+                    {/* Search Input */}
+                    <div className="relative flex-1">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                        <Icon name="search" className="w-5 h-5" />
+                      </div>
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="ค้นหาชื่อห้อง หรืออาคาร (เช่น ตึก 7, ตึก 11, หอสมุด, 702)..."
+                        className="w-full pl-11 pr-10 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                      />
+                      {searchQuery && (
+                        <button
+                          onClick={() => setSearchQuery('')}
+                          className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                        >
+                          <Icon name="x" className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+
+                    {/* View Mode Toggle Button */}
+                    <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl self-end md:self-auto shrink-0 border border-slate-200/80 dark:border-slate-700/80">
+                      <button
+                        onClick={() => setViewMode('card')}
+                        className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                          viewMode === 'card'
+                            ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                        }`}
+                      >
+                        <Icon name="grid" className="w-4 h-4" />
+                        <span>Card View</span>
+                      </button>
+                      <button
+                        onClick={() => setViewMode('map')}
+                        className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                          viewMode === 'map'
+                            ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                        }`}
+                      >
+                        <Icon name="map" className="w-4 h-4" />
+                        <span>Floor Map View</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Row 2: Room Type Chips (horizontal scroll on mobile) */}
+                  <div className="flex items-center space-x-2 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-none">
+                    <span className="text-slate-500 dark:text-slate-400 font-medium shrink-0 flex items-center space-x-1 mr-1 text-xs">
+                      <Icon name="filter" className="w-3.5 h-3.5" />
+                      <span>ประเภท:</span>
+                    </span>
+                    {['ทั้งหมด', 'ห้องประชุมกลุ่ม', 'ห้องเรียนว่าง', 'Silent Zone', 'Co-working Space'].map(type => (
+                      <button
+                        key={type}
+                        onClick={() => setSelectedType(type)}
+                        className={`px-3 py-1.5 rounded-full font-medium whitespace-nowrap transition-all text-xs shrink-0 ${
+                          selectedType === type
+                            ? 'bg-slate-900 text-white dark:bg-brand-500 dark:text-slate-950 font-semibold shadow-sm'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                        }`}
+                      >
+                        {type}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Row 3: Capacity & Amenities */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    {/* Capacity Selector & Slider (5 cols) */}
+                    <div className="lg:col-span-5 space-y-2">
+                      <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-300">
+                        <span className="flex items-center space-x-1.5">
+                          <Icon name="users" className="w-4 h-4 text-brand-500" />
+                          <span>ความจุอย่างน้อย: <strong className="text-slate-900 dark:text-white font-bold">{minCapacitySlider} คน</strong></span>
+                        </span>
+                        <div className="flex space-x-1">
+                          {['all', '1-2', '3-6', '7-12'].map(opt => (
+                            <button
+                              key={opt}
+                              onClick={() => {
+                                setCapacityFilter(opt);
+                                if (opt === '1-2') setMinCapacitySlider(1);
+                                if (opt === '3-6') setMinCapacitySlider(3);
+                                if (opt === '7-12') setMinCapacitySlider(7);
+                                if (opt === 'all') setMinCapacitySlider(1);
+                              }}
+                              className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
+                                capacityFilter === opt
+                                  ? 'bg-brand-500 text-white font-bold'
+                                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
+                              }`}
+                            >
+                              {opt === 'all' ? 'ทั้งหมด' : `${opt} คน`}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <input
+                        type="range"
+                        min="1"
+                        max="12"
+                        value={minCapacitySlider}
+                        onChange={(e) => {
+                          setMinCapacitySlider(Number(e.target.value));
+                          setCapacityFilter('all');
+                        }}
+                        className="w-full accent-brand-500 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-lg cursor-pointer"
+                      />
+                    </div>
+
+                    {/* Amenities Toggle (7 cols) */}
+                    <div className="lg:col-span-7 flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-medium text-slate-500 dark:text-slate-400 mr-1">
+                        สิ่งอำนวยความสะดวก:
+                      </span>
+                      {[
+                        { key: 'power', label: 'ปลั๊กไฟ', icon: 'power' },
+                        { key: 'whiteboard', label: 'ไวท์บอร์ด', icon: 'whiteboard' },
+                        { key: 'tv', label: 'จอ TV/Projector', icon: 'tv' },
+                        { key: 'air', label: 'แอร์', icon: 'air' }
+                      ].map(item => {
+                        const active = selectedAmenities[item.key];
+                        return (
+                          <button
+                            key={item.key}
+                            onClick={() => setSelectedAmenities(prev => ({ ...prev, [item.key]: !prev[item.key] }))}
+                            className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium transition-all ${
+                              active
+                                ? 'bg-brand-50 text-brand-700 border border-brand-300 dark:bg-brand-950/80 dark:text-brand-300 dark:border-brand-700 font-semibold shadow-xs'
+                                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 border border-transparent'
+                            }`}
+                          >
+                            <Icon name={item.icon} className={`w-3.5 h-3.5 ${active ? 'text-brand-600 dark:text-brand-400' : 'text-slate-400'}`} />
+                            <span>{item.label}</span>
+                          </button>
+                        );
+                      })}
+
+                      {/* Reset filter button if any active */}
+                      {(searchQuery || selectedType !== 'ทั้งหมด' || capacityFilter !== 'all' || minCapacitySlider > 1 || Object.values(selectedAmenities).some(Boolean)) && (
+                        <button
+                          onClick={resetFilters}
+                          className="ml-auto text-xs text-rose-500 hover:text-rose-600 font-medium underline py-1"
+                        >
+                          ล้างตัวกรองทั้งหมด
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Results count & current view status */}
+                <div className="flex items-center justify-between text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 px-1">
+                  <div>
+                    พบ <strong className="text-slate-900 dark:text-white font-semibold">{filteredRooms.length}</strong> จาก {rooms.length} ห้อง
+                  </div>
+                  <div className="flex items-center space-x-2 sm:space-x-3">
+                    <span className="flex items-center space-x-1">
+                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
+                      <span>ว่าง</span>
+                    </span>
+                    <span className="flex items-center space-x-1">
+                      <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span>
+                      <span>ใกล้ว่าง</span>
+                    </span>
+                    <span className="flex items-center space-x-1">
+                      <span className="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span>
+                      <span>ไม่ว่าง</span>
+                    </span>
+                  </div>
+                </div>
+
+                {/* ================= 3. ROOM CARDS / GRID VIEW ================= */}
+                {viewMode === 'card' && (
+                  filteredRooms.length > 0 ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+                      {filteredRooms.map(room => (
+                        <RoomCard
+                          key={room.id}
+                          room={room}
+                          onBook={() => setBookingModalRoom(room)}
+                          onNotify={() => handleNotifyMe(room)}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="bg-white dark:bg-slate-900 rounded-3xl p-12 text-center border border-slate-200 dark:border-slate-800">
+                      <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">
+                        <Icon name="search" className="w-8 h-8" />
+                      </div>
+                      <h3 className="text-lg font-bold text-slate-800 dark:text-white">ไม่พบห้องตามเงื่อนไขที่เลือก</h3>
+                      <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">ลองเปลี่ยนคำค้นหาหรือลดเงื่อนไขตัวกรองสิ่งอำนวยความสะดวก</p>
+                      <button
+                        onClick={resetFilters}
+                        className="mt-4 px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold rounded-xl shadow-md transition-all"
+                      >
+                        ล้างตัวกรองทั้งหมด
+                      </button>
+                    </div>
+                  )
+                )}
+
+                {/* ================= FLOOR MAP VIEW (INTERACTIVE SIMULATOR) ================= */}
+                {viewMode === 'map' && (
+                  <FloorMapView
+                    rooms={rooms}
+                    selectedBuilding={selectedMapBuilding}
+                    onSelectBuilding={setSelectedMapBuilding}
+                    selectedRoom={selectedMapRoom}
+                    onSelectRoom={setSelectedMapRoom}
+                    onBookRoom={(r) => setBookingModalRoom(r)}
+                    onNotifyRoom={(r) => handleNotifyMe(r)}
+                  />
+                )}
+              </div>
+            )}
+
+            {/* TAB 2: MY BOOKINGS / รายการจองของฉัน */}
+            {currentNav === 'bookings' && (
+              <div className="space-y-6 max-w-4xl mx-auto">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <h2 className="text-2xl font-bold text-slate-900 dark:text-white">รายการจองของฉัน (My Bookings)</h2>
+                    <p className="text-sm text-slate-500 dark:text-slate-400">
+                      จัดการบัตรเข้าห้องและตรวจสอบสถานะ Anti-Ghost Check-in
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => setCurrentNav('explore')}
+                    className="self-start sm:self-auto flex items-center space-x-2 px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-sm font-semibold shadow-md transition-all"
+                  >
+                    <Icon name="search" className="w-4 h-4" />
+                    <span>ค้นหาห้องเพิ่ม</span>
+                  </button>
+                </div>
+
+                {bookings.length > 0 ? (
+                  <div className="space-y-4">
+                    {bookings.map(booking => (
+                      <BookingItemCard
+                        key={booking.id}
+                        booking={booking}
+                        onOpenPass={() => setActivePassBookingId(booking.id)}
+                        onCheckIn={() => handleCheckIn(booking.id)}
+                        onCancel={() => handleCancelBooking(booking)}
+                        onShare={() => handleShareLink(booking)}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="bg-white dark:bg-slate-900 rounded-3xl p-12 text-center border border-slate-200 dark:border-slate-800">
+                    <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">
+                      <Icon name="ticket" className="w-8 h-8" />
+                    </div>
+                    <h3 className="text-lg font-bold text-slate-800 dark:text-white">ยังไม่มีรายการจองห้องในขณะนี้</h3>
+                    <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                      สามารถเลือกห้องว่างและทำการจองเพื่อรับ QR Code สำหรับเช็คอินได้ทันที
+                    </p>
+                    <button
+                      onClick={() => setCurrentNav('explore')}
+                      className="mt-5 px-5 py-2.5 bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold rounded-xl shadow-md transition-all"
+                    >
+                      ค้นหาห้องว่างเลย
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* TAB 3: PROFILE / โปรไฟล์นักศึกษา */}
+            {currentNav === 'profile' && (
+              <div className="max-w-3xl mx-auto space-y-6">
+                <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200 dark:border-slate-800">
+                  <div className="flex flex-col sm:flex-row items-center sm:items-start space-y-4 sm:space-y-0 sm:space-x-6 text-center sm:text-left">
+                    <div className="relative">
+                      <div className="w-24 h-24 rounded-2xl bg-gradient-to-tr from-accent-600 via-indigo-600 to-brand-500 flex items-center justify-center text-white text-3xl font-extrabold shadow-lg">
+                        <img src="img/Logo.png" alt="UniHub Logo" className="w-full h-full object-contain p-2" />
+                      </div>
+                      <span className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900 flex items-center justify-center text-white text-xs" title="บัญชีปกติ">
+                        ✓
+                      </span>
+                    </div>
+
+                    <div className="space-y-1 flex-1">
+                      <div className="flex flex-col sm:flex-row sm:items-center space-y-1 sm:space-y-0 sm:space-x-3">
+                        <h2 className="text-2xl font-bold text-slate-900 dark:text-white">C - CS Student</h2>
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-100 text-brand-800 dark:bg-brand-950 dark:text-brand-300 border border-brand-300 dark:border-brand-800 self-center sm:self-auto">
+                          Student Verified
+                        </span>
+                      </div>
+                      <p className="text-sm text-slate-500 dark:text-slate-400">
+                        รหัสนักศึกษา: 64010892 • สาขาวิทยาการคอมพิวเตอร์ (CS)
+                      </p>
+                      <p className="text-xs text-slate-400 dark:text-slate-500">
+                        คณะเทคโนโลยีสารสนเทศและนวัตกรรมดิจิทัล
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Reputation / Anti-Ghost Trust Score */}
+                  <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
+                      <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">คะแนนความน่าเชื่อถือ (Trust Score)</div>
+                      <div className="text-2xl font-extrabold text-brand-600 dark:text-brand-400 mt-1">98%</div>
+                      <div className="text-[11px] text-slate-400 mt-0.5">ตรงเวลา ไม่เบี้ยวการจอง (Honorable)</div>
+                    </div>
+                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
+                      <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">จำนวนครั้งที่จองเดือนนี้</div>
+                      <div className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">12 ครั้ง</div>
+                      <div className="text-[11px] text-slate-400 mt-0.5">เฉลี่ย 3.2 ครั้งต่อสัปดาห์</div>
+                    </div>
+                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
+                      <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">ชั่วโมงที่เข้าใช้งานจริง</div>
+                      <div className="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-1">26.5 ชม.</div>
+                      <div className="text-[11px] text-slate-400 mt-0.5">ในรอบ 30 วันที่ผ่านมา</div>
+                    </div>
+                  </div>
+
+                  {/* Rules & Policy Notice */}
+                  <div className="mt-6 p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-800 dark:text-amber-300">
+                    <div className="font-bold flex items-center space-x-1.5 mb-1">
+                      <span>🛡️ กฎการรักษาพื้นที่ส่วนกลาง (Anti-Ghost Check-in Policy)</span>
+                    </div>
+                    <p>
+                      ทุกการจองมีเวลา 15 นาทีในการสแกน QR Code หน้าห้องเพื่อยืนยันตัวตน หากไม่มาเช็คอิน ระบบจะปล่อยห้องให้เพื่อนคนอื่นทันที และตัดคะแนน Trust Score 5 คะแนน
+                    </p>
+                  </div>
+
+                  {/* Reset Mock Data for Demo */}
+                  <div className="mt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+                    <div>
+                      <div className="text-xs font-bold text-slate-800 dark:text-slate-200">รีเซ็ตข้อมูล Mockup เริ่มต้น (Reset Demo Data)</div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">ล้าง LocalStorage และคืนค่าสถานะห้อง/การจองเริ่มต้นสำหรับการทดสอบนำเสนอ</div>
+                    </div>
+                    <button
+                      onClick={() => {
+                        localStorage.removeItem('unihub_rooms_v1');
+                        localStorage.removeItem('unihub_bookings_v1');
+                        setRooms(INITIAL_ROOMS);
+                        setBookings(INITIAL_BOOKINGS);
+                        setActivePassBookingId(null);
+                        setBookingModalRoom(null);
+                        addToast('รีเซ็ตข้อมูลเรียบร้อย', 'คืนค่า Mock Data เป็นค่าเริ่มต้นทั้งหมดแล้ว', 'info');
+                      }}
+                      className="px-3.5 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors shrink-0"
+                    >
+                      คืนค่าเริ่มต้น
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </main>
+
+          {/* ================= MODAL 1: BOOKING MODAL ================= */}
+          {bookingModalRoom && (
+            <BookingModal
+              room={bookingModalRoom}
+              onClose={() => setBookingModalRoom(null)}
+              onConfirm={handleConfirmBooking}
+            />
+          )}
+
+          {/* ================= MODAL 2: BOOKING PASS & ANTI-GHOST CHECK-IN ================= */}
+          {activePassBooking && (
+            <BookingPassModal
+              booking={activePassBooking}
+              onClose={() => setActivePassBookingId(null)}
+              onCheckIn={() => handleCheckIn(activePassBooking.id)}
+              onCancel={() => handleCancelBooking(activePassBooking)}
+              onShare={() => handleShareLink(activePassBooking)}
+            />
+          )}
+
+          {/* ================= TOAST NOTIFICATION CONTAINER ================= */}
+          <div className="fixed bottom-4 sm:bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-50 flex flex-col space-y-2 pointer-events-none sm:max-w-sm sm:w-auto">
+            {toasts.map(toast => (
+              <div
+                key={toast.id}
+                className="pointer-events-auto bg-slate-900/95 dark:bg-slate-800/95 text-white p-4 rounded-2xl shadow-2xl border border-slate-700/60 flex items-start space-x-3 transform transition-all duration-300 translate-y-0"
+              >
+                <div className="shrink-0 mt-0.5">
+                  {toast.type === 'success' && <span className="text-emerald-400 font-bold text-lg">●</span>}
+                  {toast.type === 'error' && <span className="text-rose-400 font-bold text-lg">●</span>}
+                  {toast.type === 'info' && <span className="text-indigo-400 font-bold text-lg">●</span>}
+                </div>
+                <div className="flex-1 text-xs">
+                  <div className="font-bold text-sm text-slate-100">{toast.title}</div>
+                  <div className="text-slate-300 mt-0.5 leading-relaxed">{toast.message}</div>
+                  {toast.action && (
+                    <button
+                      onClick={() => {
+                        toast.action.onClick();
+                        removeToast(toast.id);
+                      }}
+                      className="mt-2 text-xs font-semibold text-brand-400 hover:text-brand-300 underline"
+                    >
+                      {toast.action.label} →
+                    </button>
+                  )}
+                </div>
+                <button
+                  onClick={() => removeToast(toast.id)}
+                  className="text-slate-400 hover:text-white p-1"
+                >
+                  <Icon name="x" className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // --- COMPONENT: ROOM CARD ---
+    function RoomCard({ room, onBook, onNotify }) {
+      // Status badge styling
+      const statusConfig = {
+        available: {
+          label: 'ว่าง',
+          color: 'bg-emerald-500',
+          badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800',
+          btnText: 'จองทันที',
+          btnClass: 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/20 shadow-md',
+          canBook: true
+        },
+        busy_soon: {
+          label: `ใกล้ว่าง ${room.nextAvailable || '14:00'}`,
+          color: 'bg-amber-500',
+          badgeClass: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800',
+          btnText: 'จองล่วงหน้า',
+          btnClass: 'bg-amber-600 hover:bg-amber-700 text-white shadow-amber-600/20 shadow-md',
+          canBook: true
+        },
+        occupied: {
+          label: `ไม่ว่าง • ว่างอีกครั้ง ${room.nextAvailable || '15:00'}`,
+          color: 'bg-rose-500',
+          badgeClass: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800',
+          btnText: 'แจ้งเตือนเมื่อห้องว่าง',
+          btnClass: 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700',
+          canBook: false
+        }
+      };
+
+      const cfg = statusConfig[room.status] || statusConfig.available;
+      const occupancyPercent = Math.min(100, Math.round((room.currentOccupants / room.capacity) * 100));
+
+      return (
+        <div className="bg-white dark:bg-slate-900 rounded-3xl overflow-hidden border border-slate-200/90 dark:border-slate-800/90 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col group">
+          {/* Card Image & Status Badge */}
+          <div className="relative h-36 sm:h-44 w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+            <img
+              src={room.image}
+              alt={room.name}
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              loading="lazy"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+
+            {/* Status Indicator Chip */}
+            <div className="absolute top-3 left-3">
+              <span className={`inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-xs font-bold border backdrop-blur-md shadow-xs ${cfg.badgeClass}`}>
+                <span className={`w-2 h-2 rounded-full ${cfg.color} ${room.status === 'available' ? 'animate-ping' : ''}`}></span>
+                <span>{cfg.label}</span>
+              </span>
+            </div>
+
+            {/* Sound Level Badge */}
+            <div className="absolute top-3 right-3">
+              <span className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-black/60 backdrop-blur-md text-white border border-white/20">
+                <span>{room.soundLevel === 'silent' ? '🤫 Silent' : '🗣️ Discussion'}</span>
+              </span>
+            </div>
+
+            {/* Location Pill overlay at bottom of image */}
+            <div className="absolute bottom-2 sm:bottom-3 left-2 sm:left-3 right-2 sm:right-3 text-white text-[11px] sm:text-xs font-medium flex items-center justify-between gap-2">
+              <span className="flex items-center space-x-1 drop-shadow-md min-w-0">
+                <Icon name="map-pin" className="w-3.5 h-3.5 text-brand-400 shrink-0" />
+                <span className="truncate">{room.building} • {room.floor}</span>
+              </span>
+              <span className="bg-white/20 backdrop-blur-md px-2 py-0.5 rounded text-[10px] sm:text-[11px] shrink-0">
+                {room.type}
+              </span>
+            </div>
+          </div>
+
+          {/* Card Body */}
+          <div className="p-3.5 sm:p-5 flex-1 flex flex-col justify-between space-y-3 sm:space-y-4">
+            <div>
+              {/* Room Title */}
+              <h3 className="font-bold text-base text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
+                {room.name}
+              </h3>
+
+              {/* Occupancy Bar */}
+              <div className="mt-2.5 sm:mt-3 space-y-1">
+                <div className="flex justify-between text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
+                  <span className="font-medium">ความหนาแน่น:</span>
+                  <span className="font-bold text-slate-700 dark:text-slate-200">
+                    {room.currentOccupants}/{room.capacity} ที่นั่ง ({occupancyPercent}%)
+                  </span>
+                </div>
+                <div className="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${
+                      occupancyPercent > 80
+                        ? 'bg-rose-500'
+                        : occupancyPercent > 40
+                        ? 'bg-amber-500'
+                        : 'bg-emerald-500'
+                    }`}
+                    style={{ width: `${occupancyPercent}%` }}
+                  ></div>
+                </div>
+              </div>
+
+              {/* Amenities Tags */}
+              <div className="mt-3 sm:mt-4 flex flex-wrap gap-1.5">
+                {room.amenities.includes('power') && (
+                  <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px] text-slate-600 dark:text-slate-300">
+                    <Icon name="power" className="w-3 h-3 text-amber-500" />
+                    <span>ปลั๊กไฟ</span>
+                  </span>
+                )}
+                {room.amenities.includes('whiteboard') && (
+                  <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px] text-slate-600 dark:text-slate-300">
+                    <Icon name="whiteboard" className="w-3 h-3 text-sky-500" />
+                    <span>ไวท์บอร์ด</span>
+                  </span>
+                )}
+                {room.amenities.includes('tv') && (
+                  <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px] text-slate-600 dark:text-slate-300">
+                    <Icon name="tv" className="w-3 h-3 text-indigo-500" />
+                    <span>จอ TV</span>
+                  </span>
+                )}
+                {room.amenities.includes('air') && (
+                  <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px] text-slate-600 dark:text-slate-300">
+                    <Icon name="air" className="w-3 h-3 text-cyan-500" />
+                    <span>แอร์</span>
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Action Button */}
+            <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+              {cfg.canBook ? (
+                <button
+                  onClick={onBook}
+                  className={`w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center space-x-1.5 transition-all active:scale-[0.98] ${cfg.btnClass}`}
+                >
+                  <Icon name="ticket" className="w-4 h-4" />
+                  <span>{cfg.btnText}</span>
+                </button>
+              ) : (
+                <button
+                  onClick={onNotify}
+                  className={`w-full py-2.5 px-4 rounded-xl font-semibold text-xs flex items-center justify-center space-x-1.5 transition-all active:scale-[0.98] ${cfg.btnClass}`}
+                >
+                  <Icon name="bell" className="w-4 h-4 text-slate-400" />
+                  <span>{cfg.btnText}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // --- COMPONENT: FLOOR MAP VIEW (INTERACTIVE BLUEPRINT) ---
+    function FloorMapView({
+      rooms,
+      selectedBuilding,
+      onSelectBuilding,
+      selectedRoom,
+      onSelectRoom,
+      onBookRoom,
+      onNotifyRoom
+    }) {
+      const buildings = [
+        { code: 'b7', name: 'ตึก 7 (วิศวกรรม/ไอที)', floor: 'ชั้น 7' },
+        { code: 'library', name: 'หอสมุดกลาง', floor: 'ชั้น 2' },
+        { code: 'b11', name: 'ตึก 11 (นวัตกรรม)', floor: 'ชั้น 4' }
+      ];
+
+      // Rooms in current building floor
+      const buildingRooms = useMemo(() => {
+        return rooms.filter(r => r.buildingCode === selectedBuilding);
+      }, [rooms, selectedBuilding]);
+
+      const activeBuildingObj = buildings.find(b => b.code === selectedBuilding);
+
+      return (
+        <div className="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
+          {/* Header & Building Selector */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center space-x-2">
+                <Icon name="map" className="w-5 h-5 text-brand-500" />
+                <span>ผังชั้นจำลองแบบเรียลไทม์ (Interactive Floor Plan Simulator)</span>
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                คลิกที่บล็อกห้องเพื่อดูข้อมูลความหนาแน่นและกดจองได้ทันที
+              </p>
+            </div>
+
+            {/* Building Switcher Pills */}
+            <div className="flex flex-wrap gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+              {buildings.map(b => (
+                <button
+                  key={b.code}
+                  onClick={() => {
+                    onSelectBuilding(b.code);
+                    onSelectRoom(null);
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                    selectedBuilding === b.code
+                      ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                  }`}
+                >
+                  {b.name} ({b.floor})
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Interactive Layout Map Canvas */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* Left 8 Cols: Architectural Blueprint Canvas */}
+            <div className="lg:col-span-8 bg-slate-100 dark:bg-slate-950 rounded-2xl p-4 sm:p-6 border border-slate-200 dark:border-slate-800 relative overflow-hidden min-h-[380px] flex flex-col justify-between">
+              {/* Blueprint Grid Lines Background */}
+              <div
+                className="absolute inset-0 opacity-20 pointer-events-none"
+                style={{
+                  backgroundImage: 'radial-gradient(circle, #64748b 1px, transparent 1px)',
+                  backgroundSize: '24px 24px'
+                }}
+              ></div>
+
+              {/* Map Title Tag */}
+              <div className="relative z-10 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                <span className="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                  📍 {activeBuildingObj.name} — {activeBuildingObj.floor}
+                </span>
+                <span className="bg-white/80 dark:bg-slate-800/80 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 font-mono text-[11px]">
+                  ZONE-A/B SATELLITE
+                </span>
+              </div>
+
+              {/* Room Blocks Matrix */}
+              <div className="relative z-10 grid grid-cols-2 sm:grid-cols-3 gap-3 my-4">
+                {buildingRooms.map(room => {
+                  const isSelected = selectedRoom?.id === room.id;
+                  const isAvailable = room.status === 'available';
+                  const isBusySoon = room.status === 'busy_soon';
+                  const isOccupied = room.status === 'occupied';
+
+                  let statusBg = isAvailable
+                    ? 'border-emerald-500/80 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-950 dark:text-emerald-100'
+                    : isBusySoon
+                    ? 'border-amber-500/80 bg-amber-500/10 hover:bg-amber-500/20 text-amber-950 dark:text-amber-100'
+                    : 'border-rose-500/80 bg-rose-500/10 hover:bg-rose-500/20 text-rose-950 dark:text-rose-100';
+
+                  let badgeDot = isAvailable
+                    ? 'bg-emerald-500'
+                    : isBusySoon
+                    ? 'bg-amber-500'
+                    : 'bg-rose-500';
+
+                  return (
+                    <div
+                      key={room.id}
+                      onClick={() => onSelectRoom(room)}
+                      className={`cursor-pointer rounded-2xl p-4 border-2 transition-all duration-200 relative group flex flex-col justify-between min-h-[130px] ${statusBg} ${
+                        isSelected ? 'ring-4 ring-brand-500/40 shadow-lg scale-[1.02]' : 'hover:scale-[1.01]'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/10 dark:bg-white/10 font-bold">
+                            {room.floor}
+                          </span>
+                          <span className="flex items-center space-x-1">
+                            <span className={`w-2.5 h-2.5 rounded-full ${badgeDot} ${isAvailable ? 'animate-ping' : ''}`}></span>
+                            <span className="text-[10px] font-bold uppercase">
+                              {isAvailable ? 'Available' : isBusySoon ? 'Busy Soon' : 'Occupied'}
+                            </span>
+                          </span>
+                        </div>
+                        <h4 className="font-extrabold text-sm sm:text-base mt-2 leading-tight">
+                          {room.name}
+                        </h4>
+                        <div className="text-[11px] opacity-80 mt-0.5">
+                          {room.type} • {room.soundLevel === 'silent' ? '🤫 Silent' : '🗣️ Discussion'}
+                        </div>
+                      </div>
+
+                      <div className="mt-3 flex items-center justify-between text-xs pt-2 border-t border-black/10 dark:border-white/10">
+                        <span className="font-bold">
+                          {room.currentOccupants}/{room.capacity} ที่นั่ง
+                        </span>
+                        <span className="text-[11px] underline font-semibold group-hover:translate-x-0.5 transition-transform">
+                          ดูรายละเอียด →
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {/* Simulated Facilities (Elevator, Restroom, Corridor) */}
+                <div className="rounded-2xl p-3 border border-dashed border-slate-300 dark:border-slate-800 bg-slate-200/50 dark:bg-slate-900/50 flex flex-col items-center justify-center text-center text-slate-400">
+                  <span className="text-xl">🛗</span>
+                  <span className="text-[11px] font-bold mt-1">ลิฟต์โดยสาร / บันไดหนีไฟ</span>
+                  <span className="text-[10px]">Passage Zone</span>
+                </div>
+                <div className="rounded-2xl p-3 border border-dashed border-slate-300 dark:border-slate-800 bg-slate-200/50 dark:bg-slate-900/50 flex flex-col items-center justify-center text-center text-slate-400">
+                  <span className="text-xl">🚻</span>
+                  <span className="text-[11px] font-bold mt-1">ห้องน้ำ / จุดบริการน้ำดื่ม</span>
+                  <span className="text-[10px]">Facility Zone</span>
+                </div>
+              </div>
+
+              {/* Floor Map Legend */}
+              <div className="relative z-10 pt-2 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-4 text-xs text-slate-500 dark:text-slate-400">
+                <span className="flex items-center space-x-1.5">
+                  <span className="w-3 h-3 rounded-full bg-emerald-500"></span>
+                  <span>ว่างพร้อมจอง (Green)</span>
+                </span>
+                <span className="flex items-center space-x-1.5">
+                  <span className="w-3 h-3 rounded-full bg-amber-500"></span>
+                  <span>ว่างใน 30 นาที (Yellow)</span>
+                </span>
+                <span className="flex items-center space-x-1.5">
+                  <span className="w-3 h-3 rounded-full bg-rose-500"></span>
+                  <span>ไม่ว่าง (Red)</span>
+                </span>
+              </div>
+            </div>
+
+            {/* Right 4 Cols: Quick Preview & Booking Drawer */}
+            <div className="lg:col-span-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
+              {selectedRoom ? (
+                <div className="space-y-4">
+                  <div className="relative h-36 rounded-xl overflow-hidden bg-slate-200">
+                    <img src={selectedRoom.image} alt={selectedRoom.name} className="w-full h-full object-cover" />
+                    <span className="absolute top-2 right-2 text-xs font-bold px-2 py-0.5 rounded-full bg-black/60 text-white backdrop-blur">
+                      {selectedRoom.type}
+                    </span>
+                  </div>
+
+                  <div>
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                      {selectedRoom.name}
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {selectedRoom.building} • {selectedRoom.floor}
+                    </p>
+                  </div>
+
+                  {/* Status Indicator */}
+                  <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">สถานะ:</span>
+                      <span className="font-bold">
+                        {selectedRoom.status === 'available' && '🟢 ว่าง พร้อมใช้'}
+                        {selectedRoom.status === 'busy_soon' && `🟡 ว่างเร็วๆ นี้ (${selectedRoom.nextAvailable})`}
+                        {selectedRoom.status === 'occupied' && `🔴 ไม่ว่าง (คาดว่าจะว่าง ${selectedRoom.nextAvailable})`}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">ความจุ:</span>
+                      <span className="font-bold">{selectedRoom.capacity} ที่นั่ง (มีคน {selectedRoom.currentOccupants} คน)</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">ระดับเสียง:</span>
+                      <span className="font-bold">{selectedRoom.soundLevel === 'silent' ? '🤫 Silent Zone' : '🗣️ Discussion Zone'}</span>
+                    </div>
+                  </div>
+
+                  {/* Amenities */}
+                  <div className="flex flex-wrap gap-1 text-[11px]">
+                    {selectedRoom.amenities.map(a => (
+                      <span key={a} className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300">
+                        ✓ {a === 'power' ? 'ปลั๊กไฟ' : a === 'whiteboard' ? 'ไวท์บอร์ด' : a === 'tv' ? 'จอ TV' : 'แอร์'}
+                      </span>
+                    ))}
+                  </div>
+
+                  {/* Book Button */}
+                  {selectedRoom.status !== 'occupied' ? (
+                    <button
+                      onClick={() => onBookRoom(selectedRoom)}
+                      className="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-md transition-all flex items-center justify-center space-x-1"
+                    >
+                      <Icon name="ticket" className="w-4 h-4" />
+                      <span>{selectedRoom.status === 'available' ? 'จองทันที (Book Now)' : 'จองรอบถัดไป'}</span>
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => onNotifyRoom(selectedRoom)}
+                      className="w-full py-2.5 px-4 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold hover:bg-slate-300 dark:hover:bg-slate-600 transition-all flex items-center justify-center space-x-1"
+                    >
+                      <Icon name="bell" className="w-4 h-4" />
+                      <span>แจ้งเตือนเมื่อห้องว่าง</span>
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400">
+                  <div className="w-12 h-12 rounded-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center mb-3">
+                    <Icon name="map-pin" className="w-6 h-6 text-slate-400" />
+                  </div>
+                  <h4 className="font-bold text-sm text-slate-700 dark:text-slate-300">คลิกเลือกห้องในผัง</h4>
+                  <p className="text-xs text-slate-500 mt-1">
+                    เลือกบล็อกห้องใดก็ได้บนผังเพื่อพรีวิวข้อมูลและทำการจอง
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // --- COMPONENT: BOOKING ITEM CARD (MY BOOKINGS TAB) ---
+    function BookingItemCard({ booking, onOpenPass, onCheckIn, onCancel, onShare }) {
+      const isPending = booking.status === 'pending_checkin';
+      const isCheckedIn = booking.status === 'checked_in';
+      const isCancelled = booking.status === 'cancelled';
+
+      const formatCountdown = (secs) => {
+        const m = Math.floor(secs / 60);
+        const s = secs % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      };
+
+      return (
+        <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 transition-all hover:border-brand-500/50">
+          <div className="space-y-1.5 flex-1">
+            <div className="flex items-center space-x-2">
+              <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                {booking.id}
+              </span>
+              {isPending && (
+                <span className="inline-flex items-center space-x-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+                  <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>
+                  <span>รอ Check-in (เหลือ {formatCountdown(booking.secondsLeft)} นาที)</span>
+                </span>
+              )}
+              {isCheckedIn && (
+                <span className="inline-flex items-center space-x-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+                  <span>✓ เช็คอินเรียบร้อย (Active)</span>
+                </span>
+              )}
+              {isCancelled && (
+                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                  ยกเลิกแล้ว
+                </span>
+              )}
+            </div>
+
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+              {booking.roomName}
+            </h3>
+
+            <div className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap gap-x-4 gap-y-1">
+              <span>📍 {booking.building} • {booking.floor}</span>
+              <span>⏰ รอบเวลา: {booking.timeSlot}</span>
+              <span>👥 จำนวน: {booking.guestCount} คน</span>
+            </div>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex flex-wrap sm:flex-col gap-2 shrink-0">
+            <button
+              onClick={onOpenPass}
+              className="flex-1 sm:flex-none px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-xs font-bold shadow-sm transition-all flex items-center justify-center space-x-1.5"
+            >
+              <Icon name="qrcode" className="w-4 h-4" />
+              <span>เปิด Booking Pass</span>
+            </button>
+
+            {isPending && (
+              <div className="flex gap-2 w-full">
+                <button
+                  onClick={onCheckIn}
+                  className="flex-1 px-3 py-1.5 bg-emerald-100 hover:bg-emerald-200 dark:bg-emerald-950 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 rounded-lg text-xs font-semibold transition-all"
+                >
+                  จำลองสแกน
+                </button>
+                <button
+                  onClick={onCancel}
+                  className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900 text-rose-600 dark:text-rose-400 rounded-lg text-xs font-semibold transition-all"
+                >
+                  ยกเลิก
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // --- MODAL 1: BOOKING MODAL ---
+    function BookingModal({ room, onClose, onConfirm }) {
+      const [selectedSlot, setSelectedSlot] = useState('13:00 - 14:00');
+      const [guestCount, setGuestCount] = useState(1);
+      const [purpose, setPurpose] = useState('ทำงานกลุ่มและศึกษาค้นคว้า');
+
+      const timeSlots = [
+        '13:00 - 14:00',
+        '14:00 - 15:00',
+        '15:00 - 16:00',
+        '16:00 - 17:00',
+        '17:00 - 18:00'
+      ];
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        onConfirm({
+          room,
+          timeSlot: selectedSlot,
+          guestCount,
+          purpose
+        });
+      };
+
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 relative overflow-hidden">
+            {/* Modal Header */}
+            <div className="flex items-start justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">
+                  จองพื้นที่ / Reserve Space
+                </span>
+                <h3 className="text-xl font-extrabold text-slate-900 dark:text-white mt-0.5">
+                  {room.name}
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {room.building} • {room.floor} (ความจุสูงสุด {room.capacity} คน)
+                </p>
+              </div>
+              <button
+                onClick={onClose}
+                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg"
+              >
+                <Icon name="x" className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Form */}
+            <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+              {/* Time Slots */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
+                  เลือกรอบเวลา (Time Slot):
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {timeSlots.map(slot => (
+                    <button
+                      type="button"
+                      key={slot}
+                      onClick={() => setSelectedSlot(slot)}
+                      className={`py-2 px-3 rounded-xl text-xs font-semibold border transition-all text-center ${
+                        selectedSlot === slot
+                          ? 'bg-brand-500 text-white border-brand-500 shadow-md'
+                          : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
+                      }`}
+                    >
+                      {slot}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Guest Count Counter */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  จำนวนผู้ใช้งาน (Guest Count):
+                </label>
+                <div className="flex items-center space-x-3">
+                  <div className="flex items-center border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden bg-slate-50 dark:bg-slate-800">
+                    <button
+                      type="button"
+                      disabled={guestCount <= 1}
+                      onClick={() => setGuestCount(prev => Math.max(1, prev - 1))}
+                      className="px-3 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-40"
+                    >
+                      -
+                    </button>
+                    <span className="px-4 py-2 font-bold text-sm text-slate-900 dark:text-white min-w-[40px] text-center">
+                      {guestCount}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={guestCount >= room.capacity}
+                      onClick={() => setGuestCount(prev => Math.min(room.capacity, prev + 1))}
+                      className="px-3 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-40"
+                    >
+                      +
+                    </button>
+                  </div>
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                    คน (สูงสุด {room.capacity} คน)
+                  </span>
+                </div>
+              </div>
+
+              {/* Purpose */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  วัตถุประสงค์การใช้งาน:
+                </label>
+                <input
+                  type="text"
+                  value={purpose}
+                  onChange={(e) => setPurpose(e.target.value)}
+                  placeholder="เช่น ติวข้อสอบ, ประชุมทำโครงงานกลุ่ม"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                />
+              </div>
+
+              {/* Rules & Anti-Ghost Policy Box */}
+              <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+                <div className="font-bold flex items-center space-x-1.5 mb-0.5">
+                  <span>⚠️ กฎการใช้งาน Anti-Ghost Check-in:</span>
+                </div>
+                <p>
+                  ผู้จองต้องทำการ <strong>Check-in ภายใน 15 นาที</strong> ผ่าน QR Code หน้าห้อง มิฉะนั้นระบบจะยกเลิกการจองอัตโนมัติเพื่อเปิดโอกาสให้เพื่อนนักศึกษาคนอื่นใช้งาน
+                </p>
+              </div>
+
+              {/* Buttons */}
+              <div className="pt-2 flex items-center justify-end space-x-3">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  ยกเลิก
+                </button>
+                <button
+                  type="submit"
+                  className="px-6 py-2.5 rounded-xl text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white shadow-lg shadow-brand-600/30 transition-all"
+                >
+                  ยืนยันการจองทันที
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      );
+    }
+
+    // --- MODAL 2: BOOKING PASS & ANTI-GHOST CHECK-IN MODAL ---
+    function BookingPassModal({ booking, onClose, onCheckIn, onCancel, onShare }) {
+      const isPending = booking.status === 'pending_checkin';
+      const isCheckedIn = booking.status === 'checked_in';
+      const isCancelled = booking.status === 'cancelled';
+
+      const formatCountdown = (secs) => {
+        const m = Math.floor(secs / 60);
+        const s = secs % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      };
+
+      const percentTimeLeft = Math.max(0, Math.min(100, Math.round((booking.secondsLeft / 900) * 100)));
+
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden relative">
+            {/* Header / Ticket Top */}
+            <div className="bg-gradient-to-r from-brand-600 to-indigo-700 text-white p-5 flex items-start justify-between">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-widest bg-white/20 px-2 py-0.5 rounded-md">
+                  UniHub Digital Pass
+                </span>
+                <h3 className="text-xl font-black mt-1">ตั๋วเข้าใช้งานห้อง</h3>
+                <p className="text-xs text-brand-100 font-mono">Ref ID: {booking.id}</p>
+              </div>
+              <button
+                onClick={onClose}
+                className="p-1.5 text-white/80 hover:text-white rounded-lg bg-white/10"
+              >
+                <Icon name="x" className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Ticket Body */}
+            <div className="p-6 space-y-5 text-center">
+              {/* Status Badge */}
+              <div>
+                {isPending && (
+                  <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-xs font-bold">
+                    <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>
+                    <span>รอการ Check-in หน้าห้อง (เหลือ {formatCountdown(booking.secondsLeft)})</span>
+                  </div>
+                )}
+                {isCheckedIn && (
+                  <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-bold">
+                    <span>✓ Checked-in สำเร็จแล้ว (กำลังใช้งาน)</span>
+                  </div>
+                )}
+                {isCancelled && (
+                  <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 text-xs font-bold">
+                    <span>✕ ยกเลิกการจองเรียบร้อยแล้ว</span>
+                  </div>
+                )}
+              </div>
+
+              {/* QR Code Container */}
+              <div className="flex flex-col items-center justify-center">
+                <div className="relative">
+                  <SimulatedQRCode value={booking.qrCodeSeed} size={180} />
+                  {isCheckedIn && (
+                    <div className="absolute inset-0 bg-emerald-900/60 backdrop-blur-xs rounded-2xl flex flex-col items-center justify-center text-white p-2">
+                      <div className="w-12 h-12 rounded-full bg-emerald-500 flex items-center justify-center text-2xl font-bold mb-1 shadow-lg">
+                        ✓
+                      </div>
+                      <span className="text-xs font-bold">ยืนยันแล้ว</span>
+                    </div>
+                  )}
+                </div>
+                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-2">
+                  สแกนผ่านสแกนเนอร์หน้าห้องเพื่อปลดล็อกประตู
+                </p>
+              </div>
+
+              {/* Countdown Progress Bar (Anti-Ghost) */}
+              {isPending && (
+                <div className="space-y-1.5 p-3 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-900/50">
+                  <div className="flex justify-between text-xs font-bold text-amber-800 dark:text-amber-300">
+                    <span>Anti-Ghost Countdown</span>
+                    <span className="font-mono text-sm">{formatCountdown(booking.secondsLeft)} นาที</span>
+                  </div>
+                  <div className="w-full h-2 bg-amber-200 dark:bg-amber-900/60 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-amber-500 rounded-full transition-all duration-1000"
+                      style={{ width: `${percentTimeLeft}%` }}
+                    ></div>
+                  </div>
+                  <p className="text-[10px] text-amber-700/80 dark:text-amber-400/80 text-left">
+                    *ระบบจะปล่อยห้องอัตโนมัติหากไม่สแกนภายใน 15 นาที
+                  </p>
+                </div>
+              )}
+
+              {/* Details List */}
+              <div className="text-left bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-slate-500">ห้อง:</span>
+                  <span className="font-bold text-slate-900 dark:text-white">{booking.roomName}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">สถานที่:</span>
+                  <span className="font-semibold text-slate-700 dark:text-slate-300">{booking.building} • {booking.floor}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">รอบเวลา:</span>
+                  <span className="font-semibold text-slate-700 dark:text-slate-300">{booking.timeSlot}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">ผู้จอง:</span>
+                  <span className="font-semibold text-slate-700 dark:text-slate-300">C - CS Student (64010892)</span>
+                </div>
+              </div>
+
+              {/* Interactive Actions */}
+              <div className="space-y-2 pt-2">
+                {isPending && (
+                  <button
+                    onClick={onCheckIn}
+                    className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold shadow-lg shadow-emerald-600/25 transition-all flex items-center justify-center space-x-1.5"
+                  >
+                    <span>📱 จำลองสแกน Check-in หน้าห้อง</span>
+                  </button>
+                )}
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    onClick={onShare}
+                    className="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold transition-all flex items-center justify-center space-x-1.5"
+                  >
+                    <Icon name="share" className="w-3.5 h-3.5" />
+                    <span>แชร์ให้เพื่อน</span>
+                  </button>
+
+                  {!isCancelled && (
+                    <button
+                      onClick={onCancel}
+                      className="py-2.5 px-3 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900 text-rose-600 dark:text-rose-400 rounded-xl text-xs font-semibold transition-all flex items-center justify-center space-x-1.5"
+                    >
+                      <Icon name="x" className="w-3.5 h-3.5" />
+                      <span>ยกเลิกการจอง</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // Mount React App
+    const rootElement = document.getElementById('root');
+    const root = ReactDOM.createRoot(rootElement);
+    root.render(<UniHubApp />);
+  </script>
+</body>
+</html>
