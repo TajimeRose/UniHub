@@ -102,7 +102,7 @@ try {
   await run(`$('nav button:nth-child(2)').click()`);
   await waitFor(`document.body.innerText.includes('รายการจองของฉัน') && document.body.innerText.includes('ยกเลิกแล้ว')`);
   const checkTheme = async dark => {
-    await waitFor(`$('meta[name="theme-color"]').content === '${dark ? '#111827' : '#fafaf9'}' && getComputedStyle(document.body).backgroundColor === '${dark ? 'rgb(17, 24, 39)' : 'rgb(250, 250, 249)'}'`);
+    await waitFor(`$('meta[name="theme-color"]').content === '${dark ? '#202F40' : '#F5EEEB'}' && getComputedStyle(document.body).backgroundColor === '${dark ? 'rgb(32, 47, 64)' : 'rgb(245, 238, 235)'}'`);
     assert.ok(await run(`document.documentElement.classList.contains('dark') === ${dark}`));
     const ratio = await run(`(() => {
       const style = getComputedStyle($('main button'));
