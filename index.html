@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#f5f6f3">
+  <meta name="theme-color" content="#ffffff">
   <title>UniHub - Find your space. Before you get there.</title>
   <link rel="icon" type="image/png" href="img/Logo.png">
 
@@ -28,8 +28,8 @@
           colors: {
             // Recolor the existing neutral and accent roles across every screen.
             slate: {
-              50: '#f5f6f3', 100: '#eaede7', 200: '#dce0d9', 300: '#aeb6ae',
-              400: '#b1b8c1', 500: '#5d6672', 600: '#4e5967', 700: '#485261',
+              50: '#fafafa', 100: '#f4f4f5', 200: '#e4e4e7', 300: '#a1a1aa',
+              400: '#b1b8c1', 500: '#62626d', 600: '#52525b', 700: '#485261',
               800: '#2c323a', 900: '#21262e', 950: '#17191d'
             },
             brand: {
@@ -49,7 +49,7 @@
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
   <style>
-    :root { color-scheme: light; --focus: #3d509e; --meter-track: #dce0d9; }
+    :root { color-scheme: light; --focus: #3d509e; --meter-track: #e4e4e7; }
     :root.dark { color-scheme: dark; --focus: #a6b6f1; --meter-track: #485261; }
     :where(button, a, input, select, summary):focus-visible {
       outline: 2px solid var(--focus);
@@ -68,13 +68,13 @@
     }
   </style>
 </head>
-<body class="h-full bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 antialiased font-sans selection:bg-brand-500 selection:text-white pb-safe">
+<body class="h-full bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 antialiased font-sans selection:bg-brand-500 selection:text-white pb-safe">
   <div id="root" class="h-full"></div>
 
   <script type="text/babel">
     const { useState, useEffect, useMemo, useRef } = React;
 
-    const PRIMARY_ACTION = 'bg-brand-600 text-white hover:bg-brand-700 dark:bg-brand-300 dark:text-slate-950 dark:hover:bg-brand-400';
+    const PRIMARY_ACTION = 'bg-slate-950 text-white hover:bg-slate-800 dark:bg-brand-300 dark:text-slate-950 dark:hover:bg-brand-400';
     const ROOM_STATUS = {
       available: ['ว่าง', 'จองทันที', 'text-emerald-800 dark:text-emerald-300', 'bg-emerald-600 dark:bg-emerald-400'],
       busy_soon: ['ใกล้ว่าง', 'จองล่วงหน้า', 'text-amber-800 dark:text-amber-300', 'bg-amber-600 dark:bg-amber-400'],
@@ -395,14 +395,11 @@
     // --- MAIN APP COMPONENT ---
     function UniHubApp() {
       // Dark Mode State
-      const [isDark, setIsDark] = useState(() => {
-        const saved = localStorage.getItem('unihub_theme');
-        return saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-      });
+      const [isDark, setIsDark] = useState(() => localStorage.getItem('unihub_theme') === 'dark');
 
       useEffect(() => {
         document.documentElement.classList.toggle('dark', isDark);
-        document.querySelector('meta[name="theme-color"]').content = tailwind.config.theme.extend.colors.slate[isDark ? 950 : 50];
+        document.querySelector('meta[name="theme-color"]').content = isDark ? tailwind.config.theme.extend.colors.slate[950] : '#ffffff';
         localStorage.setItem('unihub_theme', isDark ? 'dark' : 'light');
       }, [isDark]);
 
@@ -697,7 +694,7 @@
                       ].map(([mode, label, icon]) => (
                         <button key={mode} onClick={() => setViewMode(mode)} aria-pressed={viewMode === mode}
                           className={`min-h-11 flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-md px-3 text-sm font-medium transition-colors ${viewMode === mode
-                            ? 'bg-brand-100 dark:bg-brand-950 text-brand-800 dark:text-brand-300'
+                            ? 'bg-white text-slate-950 shadow-sm dark:bg-brand-950 dark:text-brand-300'
                             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}`}>
                           <Icon name={icon} className="w-4 h-4" />{label}
                         </button>

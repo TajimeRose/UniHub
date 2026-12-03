@@ -52,7 +52,7 @@ try {
   const resize = (width, height) => call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
 
   await resize(375, 640);
-  await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
+  await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
   await call('Page.navigate', { url: new URL('../index.html', import.meta.url).href });
   await waitFor("document.querySelectorAll('article').length === 8 && getComputedStyle(document.querySelector('header > div')).display === 'grid'");
   await run(`
@@ -102,7 +102,7 @@ try {
   await run(`$('nav button:nth-child(2)').click()`);
   await waitFor(`document.body.innerText.includes('รายการจองของฉัน') && document.body.innerText.includes('ยกเลิกแล้ว')`);
   const checkTheme = async dark => {
-    await waitFor(`$('meta[name="theme-color"]').content === '${dark ? '#17191d' : '#f5f6f3'}'`);
+    await waitFor(`$('meta[name="theme-color"]').content === '${dark ? '#17191d' : '#ffffff'}' && getComputedStyle(document.body).backgroundColor === '${dark ? 'rgb(23, 25, 29)' : 'rgb(255, 255, 255)'}'`);
     assert.ok(await run(`document.documentElement.classList.contains('dark') === ${dark}`));
     const ratio = await run(`(() => {
       const style = getComputedStyle($('main button'));
