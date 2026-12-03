@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#fafaf9">
   <title>UniHub - Find your space. Before you get there.</title>
   <link rel="icon" type="image/png" href="img/Logo.png">
 
@@ -26,16 +26,16 @@
             xs: '400px'
           },
           colors: {
-            // Recolor the existing neutral and accent roles across every screen.
+            // Neutral surfaces stay warm-white; indigo is reserved for primary actions.
             slate: {
-              50: '#fafafa', 100: '#f4f4f5', 200: '#e4e4e7', 300: '#a1a1aa',
-              400: '#b1b8c1', 500: '#62626d', 600: '#52525b', 700: '#485261',
-              800: '#2c323a', 900: '#21262e', 950: '#17191d'
+              50: '#fafaf9', 100: '#f5f5f4', 200: '#e7e5e4', 300: '#d6d3d1',
+              400: '#a8a29e', 500: '#78716c', 600: '#57534e', 700: '#44403c',
+              800: '#292524', 900: '#1c1917', 950: '#111827'
             },
             brand: {
-              50: '#eef0fb', 100: '#e4e8fa', 200: '#d1d8fa', 300: '#c2ceff',
-              400: '#a6b6f1', 500: '#5466b5', 600: '#3d509e', 700: '#304285',
-              800: '#273673', 950: '#2b365a'
+              50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 300: '#a5b4fc',
+              400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca',
+              800: '#3730a3', 950: '#1e1b4b'
             }
           }
         }
@@ -49,14 +49,15 @@
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
   <style>
-    :root { color-scheme: light; --focus: #3d509e; --meter-track: #e4e4e7; }
+    :root { color-scheme: light; --focus: #4338ca; --meter-track: #e7e5e4; }
     :root.dark { color-scheme: dark; --focus: #a6b6f1; --meter-track: #485261; }
     :where(button, a, input, select, summary):focus-visible {
       outline: 2px solid var(--focus);
       outline-offset: 2px;
     }
     button:not(:disabled), summary, select, input[type="checkbox"] { cursor: pointer; }
-    dialog::backdrop { background: rgb(23 25 29 / .68); }
+    dialog::backdrop { background: rgb(28 25 23 / .48); }
+    :where(button, a, input, select, summary) { -webkit-tap-highlight-color: transparent; }
     meter { background: var(--meter-track); border-radius: 4px; }
     meter::-webkit-meter-bar { background: var(--meter-track); border: 0; }
     meter::-webkit-meter-optimum-value { background: var(--focus); }
@@ -68,13 +69,13 @@
     }
   </style>
 </head>
-<body class="h-full bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 antialiased font-sans selection:bg-brand-500 selection:text-white pb-safe">
+<body class="h-full bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 antialiased font-sans selection:bg-brand-600 selection:text-white pb-safe">
   <div id="root" class="h-full"></div>
 
   <script type="text/babel">
     const { useState, useEffect, useMemo, useRef } = React;
 
-    const PRIMARY_ACTION = 'bg-slate-950 text-white hover:bg-slate-800 dark:bg-brand-300 dark:text-slate-950 dark:hover:bg-brand-400';
+    const PRIMARY_ACTION = 'bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-300 dark:text-slate-950 dark:hover:bg-brand-400';
     const ROOM_STATUS = {
       available: ['ว่าง', 'จองทันที', 'text-emerald-800 dark:text-emerald-300', 'bg-emerald-600 dark:bg-emerald-400'],
       busy_soon: ['ใกล้ว่าง', 'จองล่วงหน้า', 'text-amber-800 dark:text-amber-300', 'bg-amber-600 dark:bg-amber-400'],
@@ -399,7 +400,7 @@
 
       useEffect(() => {
         document.documentElement.classList.toggle('dark', isDark);
-        document.querySelector('meta[name="theme-color"]').content = isDark ? tailwind.config.theme.extend.colors.slate[950] : '#ffffff';
+        document.querySelector('meta[name="theme-color"]').content = isDark ? tailwind.config.theme.extend.colors.slate[950] : '#fafaf9';
         localStorage.setItem('unihub_theme', isDark ? 'dark' : 'light');
       }, [isDark]);
 
@@ -629,7 +630,7 @@
       return (
         <div className="min-h-full flex flex-col">
           {/* ================= 1. HEADER & NAVIGATION BAR ================= */}
-          <header className="pt-[env(safe-area-inset-top,0px)] bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+          <header className="pt-[env(safe-area-inset-top,0px)] bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
             <div className="max-w-6xl mx-auto grid grid-cols-[1fr_auto] sm:grid-cols-[1fr_auto_1fr] items-center px-4 sm:px-8">
               <button onClick={() => setCurrentNav('explore')} className="flex items-center gap-2.5 min-h-14 w-fit text-left rounded-md">
                 <img src="img/Logo.png" alt="" width="36" height="36" className="object-contain" />
@@ -677,7 +678,7 @@
                   </p>
                 </div>
 
-                <div className="space-y-1">
+                <section aria-label="ค้นหาและกรองห้อง" className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 sm:p-4 space-y-2">
                   <div className="flex flex-col sm:flex-row gap-2">
                     <label className="relative flex-1">
                       <span className="sr-only">ชื่อห้องหรืออาคาร</span>
@@ -685,7 +686,7 @@
                         <Icon name="search" className="w-5 h-5" />
                       </span>
                       <input type="search" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
-                        placeholder="ค้นหาชื่อห้องหรืออาคาร"
+                        placeholder="ค้นหาชื่อห้องหรืออาคาร เช่น หอสมุด"
                         className="w-full h-12 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-11 pr-3 text-base placeholder:text-slate-500 dark:placeholder:text-slate-400" />
                     </label>
                     <div role="group" aria-label="มุมมอง" className="flex w-full sm:w-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 p-0.5">
@@ -748,7 +749,7 @@
                       </button>
                     )}
                   </div>
-                </div>
+                </section>
 
                 {viewMode === 'card' && (
                   <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-slate-200 dark:border-slate-800 pt-4">
@@ -760,7 +761,7 @@
                 {/* ================= 3. ROOM CARDS / GRID VIEW ================= */}
                 {viewMode === 'card' && (
                   filteredRooms.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                       {filteredRooms.map(room => (
                         <RoomCard
                           key={room.id}
@@ -997,7 +998,7 @@
       const canBook = room.status !== 'occupied';
 
       return (
-        <article className="flex flex-col rounded-xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <article className="flex flex-col rounded-xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 transition-colors hover:border-slate-300 dark:hover:border-slate-700">
           <img key={room.image} src={room.image} alt={`ภาพตัวอย่าง ${room.name}`} width="640" height="360" loading="lazy" decoding="async"
             onError={e => { e.currentTarget.hidden = true; }}
             className="w-full h-auto aspect-[2/1] object-cover bg-slate-100 dark:bg-slate-800" />
@@ -1046,7 +1047,7 @@
       const selectedRoom = buildingRooms.find(room => room.id === selectedRoomId);
 
       return (
-        <section className="border-t border-slate-200 dark:border-slate-800 pt-4 space-y-4">
+        <section aria-label="ผังชั้นจำลอง" className="border-t border-slate-200 dark:border-slate-800 pt-4 space-y-4">
           <div className="flex flex-wrap gap-3 justify-between items-center">
             <div>
               <h2 className="text-lg font-semibold">ผังชั้นจำลอง</h2>

@@ -78,11 +78,11 @@ try {
   await run(`$('fieldset label:nth-child(2) input').click()`);
   await waitFor(`document.querySelectorAll('article').length === 2`);
   await run(`click('ผังชั้น')`);
-  await waitFor(`$('section select').value === 'library' && $('section button').textContent.includes('Silent Study Pod A-1')`);
-  await run(`$('section button').focus()`);
+  await waitFor(`$('section[aria-label="ผังชั้นจำลอง"] select').value === 'library' && $('section[aria-label="ผังชั้นจำลอง"] button').textContent.includes('Silent Study Pod A-1')`);
+  await run(`$('section[aria-label="ผังชั้นจำลอง"] button').focus()`);
   await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', text: '\r', windowsVirtualKeyCode: 13 });
   await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
-  await waitFor(`$('section button').getAttribute('aria-pressed') === 'true' && $('article h3')?.textContent === 'Silent Study Pod A-1'`);
+  await waitFor(`$('section[aria-label="ผังชั้นจำลอง"] button').getAttribute('aria-pressed') === 'true' && $('article h3')?.textContent === 'Silent Study Pod A-1'`);
   await resize(375, 520);
   await run(`$('article button').focus(); click('จองทันที')`);
   await waitFor(`$('dialog[open]')?.innerText.includes('จอง Silent Study Pod A-1')`);
@@ -102,7 +102,7 @@ try {
   await run(`$('nav button:nth-child(2)').click()`);
   await waitFor(`document.body.innerText.includes('รายการจองของฉัน') && document.body.innerText.includes('ยกเลิกแล้ว')`);
   const checkTheme = async dark => {
-    await waitFor(`$('meta[name="theme-color"]').content === '${dark ? '#17191d' : '#ffffff'}' && getComputedStyle(document.body).backgroundColor === '${dark ? 'rgb(23, 25, 29)' : 'rgb(255, 255, 255)'}'`);
+    await waitFor(`$('meta[name="theme-color"]').content === '${dark ? '#111827' : '#fafaf9'}' && getComputedStyle(document.body).backgroundColor === '${dark ? 'rgb(17, 24, 39)' : 'rgb(250, 250, 249)'}'`);
     assert.ok(await run(`document.documentElement.classList.contains('dark') === ${dark}`));
     const ratio = await run(`(() => {
       const style = getComputedStyle($('main button'));
