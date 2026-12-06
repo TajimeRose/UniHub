@@ -1,4 +1,5 @@
 // Run with Node 22+ and Chrome: node tests/ui-smoke.mjs
+// Set UNIHUB_URL to test a local HTTP server instead of file://.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -53,7 +54,23 @@ try {
 
   await resize(375, 640);
   await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
-  await call('Page.navigate', { url: new URL('../index.html', import.meta.url).href });
+  const url = process.env.UNIHUB_URL || new URL('../index.html', import.meta.url).href;
+  await call('Fetch.enable', { patterns: [{ urlPattern: 'https://cdn.tailwindcss.com/*' }] });
+  const stylesheetRequest = new Promise(resolve => {
+    const listener = ({ data }) => {
+      const event = JSON.parse(data);
+      if (event.method !== 'Fetch.requestPaused') return;
+      ws.removeEventListener('message', listener);
+      resolve(event.params.requestId);
+    };
+    ws.addEventListener('message', listener);
+  });
+  await call('Page.navigate', { url });
+  await waitFor(`document.getElementById('app-loading')?.hidden === false`);
+  await call('Fetch.failRequest', { requestId: await stylesheetRequest, errorReason: 'Failed' });
+  await waitFor(`document.getElementById('app-load-error')?.hidden === false && document.getElementById('app-loading').hidden`);
+  await call('Fetch.disable');
+  await run(`document.querySelector('#app-load-error a').click()`);
   await waitFor("document.querySelectorAll('article').length === 8 && getComputedStyle(document.querySelector('header > div')).display === 'grid'");
   await run(`
     window.$ = selector => document.querySelector(selector);
@@ -69,6 +86,14 @@ try {
     await resize(width, 800);
     assert.deepEqual(await run(`[document.documentElement.scrollWidth, document.documentElement.clientWidth, [...document.querySelectorAll('body *')].filter(x => x.getBoundingClientRect().right > innerWidth).map(x => x.tagName + ':' + x.className).slice(0, 5)]`), await run('[document.documentElement.clientWidth, document.documentElement.clientWidth, []]'), `Overflow at ${width}px`);
   }
+  await resize(390, 844);
+  assert.ok(await run(`$('article button').getBoundingClientRect().bottom <= innerHeight`), 'First booking action is above the fold');
+  await run(`$('article button').click()`);
+  await waitFor(`$('dialog[open]')?.innerText.includes('จอง Smart Brainstorm 702')`);
+  await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await waitFor(`!$('dialog')`);
+  assert.ok(await run(`document.querySelectorAll('article')[2].innerText.includes('ว่างถัดไป 13:30 น.')`));
   await run(`change('input[type=search]', 'หอสมุด')`);
   await waitFor(`[...document.querySelectorAll('article')].length === 3 && !document.body.innerText.includes('Smart Brainstorm 702')`);
   await run(`$('summary').click(); change('details label:nth-child(2) select', '1-2')`);
@@ -77,7 +102,19 @@ try {
   await waitFor(`document.querySelectorAll('article').length === 0`);
   await run(`$('fieldset label:nth-child(2) input').click()`);
   await waitFor(`document.querySelectorAll('article').length === 2`);
+  await run(`$('summary').click()`);
+  const capacityChip = `button[aria-label="เอาตัวกรอง 1-2 คน ออก"]`;
+  assert.ok(await run(`!$('details').open && $('${capacityChip}').getBoundingClientRect().height >= 44`));
+  await run(`$('${capacityChip}').click()`);
+  await waitFor(`!$('${capacityChip}') && document.querySelectorAll('article').length === 3 && document.activeElement === $('summary')`);
+  await run(`$('summary').click(); change('details label:nth-child(2) select', '1-2'); $('summary').click()`);
+  await waitFor(`document.querySelectorAll('article').length === 2`);
   await run(`click('ผังชั้น')`);
+  await run(`change('input[type=search]', 'ไม่ใช่ชื่อห้อง')`);
+  await waitFor(`$('main h3')?.textContent === 'ไม่พบห้อง' && $('main [role=status]').textContent.includes('พบ 0')`);
+  await run(`click('ล้างตัวกรองทั้งหมด')`);
+  await waitFor(`$('input[type=search]').value === '' && document.activeElement === $('input[type=search]')`);
+  await run(`change('input[type=search]', 'หอสมุด')`);
   await waitFor(`$('section[aria-label="ผังชั้นจำลอง"] select').value === 'library' && $('section[aria-label="ผังชั้นจำลอง"] button').textContent.includes('Silent Study Pod A-1')`);
   await run(`$('section[aria-label="ผังชั้นจำลอง"] button').focus()`);
   await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', text: '\r', windowsVirtualKeyCode: 13 });
@@ -119,7 +156,7 @@ try {
   await checkTheme(true);
   await run(`$('nav button:nth-child(3)').click()`);
   await waitFor(`document.body.innerText.includes('C - CS Student')`);
-  console.log('Passed: 5 viewport widths, search, filters, keyboard map selection and dialog, booking, check-in, cancellation, navigation, and primary button contrast in both themes.');
+  console.log('Passed: loading, network error and retry, 5 viewport widths, mobile booking visibility, search, filter chips and empty state, keyboard map preview and dialog, booking, check-in, cancellation, navigation, and primary button contrast in both themes.');
 } finally {
   ws?.close();
   chrome.kill();
